@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="E rank badge">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c3ffff"/><stop offset=".48" stop-color="#3fcbcc"/><stop offset="1" stop-color="#07545a"/></linearGradient>
+        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <path d="M80 5 101 19 129 17 132 45 153 65 138 88 143 119 113 127 80 154 47 127 17 119 22 88 7 65 28 45 31 17 59 19Z" fill="#07545a" stroke="#3fcbcc" stroke-width="5" filter="url(#glow)"/>
+      <path d="M80 20 98 31 120 30 120 51 138 68 125 86 129 109 106 115 80 137 54 115 31 109 35 86 22 68 40 51 40 30 62 31Z" fill="url(#g)" stroke="#c3ffff" stroke-width="2.5"/>
+      <path d="M52 48 80 33 108 48 115 77 80 113 45 77Z" fill="none" stroke="#c3ffff" stroke-opacity=".52" stroke-width="2"/>
+      <text x="80" y="94" font-size="68" font-family="Arial Black,Arial,sans-serif" font-weight="900" text-anchor="middle" fill="#fff" stroke="#07545a" stroke-width="3" paint-order="stroke" filter="url(#glow)">E</text>
+      <path d="M40 126 55 118 80 143 105 118 120 126 80 157Z" fill="#3fcbcc" opacity=".5"/>
+    </svg>

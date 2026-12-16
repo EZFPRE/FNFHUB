@@ -1,0 +1,97 @@
+{
+  "name": "just-fnf",
+  "version": "1.0.5",
+  "private": true,
+  "description": "Just FNF — Friday Night Funkin mod hub with V-Slice Elo analytics",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "concurrently -k \"vite --host 127.0.0.1\" \"npm:dev:electron\"",
+    "dev:electron": "wait-on http://127.0.0.1:5173 && npm run build:electron && electron .",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "tsc -p tsconfig.json && npm run build:electron && vite build",
+    "build:backend": "py -3.11 -m pip install -r python_backend/requirements-build.txt && py -3.11 -m PyInstaller --noconfirm --clean --onefile --name fnf-hub-backend --distpath python_backend --workpath python_backend/build/pyinstaller --specpath python_backend/build --collect-all uvicorn --collect-all fastapi --collect-all pydantic --collect-all httpx --hidden-import main python_backend/launcher.py",
+    "preview": "vite preview --host 127.0.0.1",
+    "dist:win": "npm run build:backend && npm run build && electron-builder --win nsis",
+    "publish:win": "npm run build:backend && npm run build && electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "electron-updater": "^6.8.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "electron": "^39.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "wait-on": "^8.0.1",
+    "electron-builder": "^26.18.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EZFPRE/FNFHUB.git"
+  },
+  "build": {
+    "appId": "com.justfnf.desktop",
+    "productName": "Just FNF",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "python_backend",
+        "to": "python_backend",
+        "filter": [
+          "**/*",
+          "!**/.venv/**",
+          "!**/__pycache__/**",
+          "!**/*.pyc",
+          "!**/build/**",
+          "!**/dist/**"
+        ]
+      },
+      {
+        "from": "assets",
+        "to": "assets",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "EZFPRE",
+        "repo": "FNFHUB",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

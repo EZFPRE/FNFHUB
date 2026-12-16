@@ -1,0 +1,13 @@
+{
+  "title": "Just FNF Elo",
+  "description": "Optional V-Slice 0.8.x rating tracker. Collects hit judgments, lane misses and checks for automated input.",
+  "contributors": [
+    {
+      "name": "Just FNF",
+      "role": "Developer"
+    }
+  ],
+  "api_version": "0.8.0",
+  "mod_version": "1.0.7",
+  "license": "MIT"
+}

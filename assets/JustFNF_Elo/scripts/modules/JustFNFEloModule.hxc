@@ -1,0 +1,245 @@
+import funkin.modding.module.Module;
+import funkin.play.PlayState;
+import flixel.FlxG;
+import haxe.Json;
+
+class JustFNFEloModule extends Module
+{
+    var optedIn = false;
+    var recording = false;
+    var reportSent = false;
+    var reportCounter = 0;
+
+    var songId = "unknown";
+    var difficulty = "normal";
+
+    var noteCount = 0;
+    var sick = 0;
+    var good = 0;
+    var bad = 0;
+    var shit = 0;
+    var misses = 0;
+    var laneMisses = [0, 0, 0, 0];
+    var hitCount = 0;
+
+    function new()
+    {
+        super("JustFNFEloModule", 1000);
+        emitStatus("MOD_READY", "Just FNF ELO module loaded.", "unknown");
+    }
+
+    function emitStatus(code, message, currentSongId)
+    {
+        var payload = {
+            code: code,
+            message: message,
+            song_id: currentSongId
+        };
+
+        trace("JUSTFNF_ELO_STATUS:" + Json.stringify(payload));
+    }
+
+    function emitReport(failed)
+    {
+        if (!recording || reportSent)
+            return;
+
+        reportSent = true;
+        recording = false;
+        reportCounter++;
+
+        var botPlay = false;
+        if (PlayState.instance != null)
+            botPlay = PlayState.instance.isBotPlayMode;
+
+        var totalHits = sick + good + bad + shit;
+        var resultId = songId + "-" + Std.string(reportCounter) + "-" + Std.string(Math.floor(Math.random() * 1000000000));
+
+        var report = {
+            result_id: resultId,
+            song_id: songId,
+            difficulty: difficulty,
+            note_count: noteCount,
+            expected_notes: noteCount,
+            completed: !failed,
+            sick: sick,
+            good: good,
+            bad: bad,
+            shit: shit,
+            misses: misses,
+            lane_misses: laneMisses.copy(),
+            hit_count: totalHits,
+            physical_hits: totalHits,
+            unconfirmed_hits: 0,
+            anti_bot_suspected: botPlay,
+            failed: failed
+        };
+
+        emitStatus("REPORT_PENDING", "Sending song result.", songId);
+        trace("JUSTFNF_ELO_REPORT:" + Json.stringify(report));
+    }
+
+    function resetSongStats()
+    {
+        noteCount = 0;
+        sick = 0;
+        good = 0;
+        bad = 0;
+        shit = 0;
+        misses = 0;
+        laneMisses = [0, 0, 0, 0];
+        hitCount = 0;
+        reportSent = false;
+    }
+
+    function isPlayerNote(note)
+    {
+        if (note == null)
+            return false;
+
+        if (note.noteData == null)
+            return false;
+
+        return note.noteData.getMustHitNote();
+    }
+
+    function readSongInfo()
+    {
+        songId = "unknown";
+        difficulty = "normal";
+
+        if (PlayState.instance == null)
+            return;
+
+        if (PlayState.instance.currentChart != null)
+        {
+            if (PlayState.instance.currentChart.song != null)
+                songId = PlayState.instance.currentChart.song.id;
+        }
+
+        if (PlayState.instance.currentDifficulty != null)
+            difficulty = PlayState.instance.currentDifficulty;
+    }
+
+    function toggleElo()
+    {
+        optedIn = !optedIn;
+
+        if (optedIn)
+        {
+            emitStatus("COLLECTION_ON", "ELO collection enabled.", songId);
+        }
+        else
+        {
+            recording = false;
+            emitStatus("COLLECTION_OFF", "ELO collection disabled.", songId);
+        }
+    }
+
+    override function onUpdate(event)
+    {
+        super.onUpdate(event);
+
+        if (FlxG.keys.justPressed.F9)
+            toggleElo();
+    }
+
+    override function onSongStart(event)
+    {
+        super.onSongStart(event);
+
+        if (!optedIn)
+        {
+            emitStatus("COLLECTION_IDLE", "ELO collection is disabled. Press F9 to enable.", "unknown");
+            return;
+        }
+
+        readSongInfo();
+        resetSongStats();
+        recording = true;
+        emitStatus("RECORDING", "Collecting note judgements.", songId);
+    }
+
+    override function onNoteHit(event)
+    {
+        super.onNoteHit(event);
+
+        if (!recording || event == null || !isPlayerNote(event.note))
+            return;
+
+        hitCount++;
+        noteCount++;
+
+        var judgement = event.judgement;
+        if (judgement == "sick" || judgement == "perfect")
+            sick++;
+        else if (judgement == "good")
+            good++;
+        else if (judgement == "bad")
+            bad++;
+        else if (judgement == "shit")
+            shit++;
+    }
+
+    override function onNoteMiss(event)
+    {
+        super.onNoteMiss(event);
+
+        if (!recording || event == null || !isPlayerNote(event.note))
+            return;
+
+        misses++;
+        noteCount++;
+    }
+
+    override function onNoteGhostMiss(event)
+    {
+        super.onNoteGhostMiss(event);
+
+        if (!recording || event == null)
+            return;
+
+        var direction = Std.string(event.dir).toLowerCase();
+        if (direction == "left")
+            laneMisses[0]++;
+        else if (direction == "down")
+            laneMisses[1]++;
+        else if (direction == "up")
+            laneMisses[2]++;
+        else if (direction == "right")
+            laneMisses[3]++;
+    }
+
+    override function onSongRetry(event)
+    {
+        super.onSongRetry(event);
+
+        if (!optedIn)
+            return;
+
+        readSongInfo();
+        resetSongStats();
+        recording = true;
+        emitStatus("RECORDING", "Song restarted; statistics reset.", songId);
+    }
+
+    override function onSongEnd(event)
+    {
+        super.onSongEnd(event);
+
+        if (!recording)
+            return;
+
+        emitReport(false);
+    }
+
+    override function onGameOver(event)
+    {
+        super.onGameOver(event);
+
+        if (!recording)
+            return;
+
+        emitReport(true);
+    }
+}
