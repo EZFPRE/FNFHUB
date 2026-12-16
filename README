@@ -1,0 +1,61 @@
+# Just FNF 1.0.1
+
+Just FNF — Windows desktop mod hub for Friday Night Funkin' with V-Slice and Psych Engine library support, GameBanana catalog/downloads, and the optional V-Slice Elo tracker.
+
+## Included
+
+- React + TypeScript + Electron desktop application.
+- Python FastAPI service for GameBanana catalog, downloads, game library and persistent Elo history.
+- Dark neon-purple interface, Just FNF app icon, custom rank emblems.
+- V-Slice 0.8.x Elo mod at `assets/JustFNF_Elo`.
+- Rename/migration logic that preserves an existing `FNF Mod Hub` data folder when creating the new `Just FNF` data folder.
+
+The backend binds to `127.0.0.1:8765`. It is local-only and does not expose an internet-facing server.
+
+## Elo tracker setup
+
+1. Add your V-Slice 0.8.x installation to the Just FNF library.
+2. Open **Эло и ранги**, select that V-Slice installation and click **Установить Just FNF Elo**.
+3. In V-Slice, enable the `Just FNF Elo` mod in the Mods menu.
+4. Launch the game from Just FNF (not directly from `funkin.exe`).
+5. Before starting a song, press **F6** in the game menu to opt in for upcoming songs. Press F6 during an active measured song to cancel that attempt. The setting starts off each time the game is launched.
+6. Complete the song. Just FNF reads the structured report from the launched game's stdout/stderr and stores the rating locally.
+
+### Important V-Slice sandbox limitation
+
+V-Slice Polymod intentionally blocks mod scripts from making HTTP requests, accessing the file system, and directly changing save data. The Elo mod therefore does not try to bypass that sandbox. It writes one structured trace report at the end of a song; the Just FNF desktop process captures that report from the game process and submits it to the local backend. **The automatic bridge only works when V-Slice is launched from Just FNF and the game's trace output is inherited by the launcher.** A game started directly from Explorer or another launcher cannot send its report to Just FNF.
+
+The Elo profile itself is stored by Just FNF in the app data folder and persists between sessions. The F6 opt-in state uses V-Slice `ModStore`, which lasts only for the current game session and resets when the game closes.
+
+## Elo scoring
+
+The chart note count selects the following maximum reward:
+
+| Chart notes | P result | E result |
+|---:|---:|---:|
+| 1–120 | +2 | +1 |
+| 121–200 | +3 | +2 |
+| 201–300 | +5 | +4 |
+| 301–600 | +30 | +21 |
+| 601–1200 | +40 | +29 |
+| 1201–2000 | +80 | +40 |
+| 2001+ | +120 | +50 |
+
+For the initial implementation, P requires at least 95% weighted accuracy, zero misses, zero Bad and zero Shit. E requires at least 80% weighted accuracy. The judgement count must cover the full player-side chart; partial runs do not earn Elo. Weighted accuracy is Sick 100%, Good 85%, Bad 50%, Shit 25%, Miss 0%. These P/E cutoffs are initial project defaults because the request specified the Elo table but not judgement thresholds. Failed songs and suspected automated play earn no Elo.
+
+Ranks: D (0–199), C (200–499), B (500–999), A (1000–1499), S (1500–1999), P (2000+).
+
+## Anti-bot checks
+
+The mod checks V-Slice's built-in BotPlay state and listens to the public `PreciseInputManager` signal for player-bound keyboard/gamepad presses. Every scored hit must have a recent matching input event on that lane; an unconfirmed hit invalidates Elo for the attempt. It is not a guarantee against external hardware that physically emulates keyboard presses; no local mod can reliably prove that a key press came from a human rather than a hardware emulator.
+
+## Notes
+
+- The Elo mod targets V-Slice's Polymod API compatibility range `>=0.8.0 <0.9.0`; it is not for Psych Engine.
+- Elo results are persisted locally on the same Windows account. No online leaderboard/account synchronization is included.
+- Source files and the mod are included. A Windows `.exe` installer is not included in this ZIP; build it with `npm run dist:win` on Windows after installing the listed requirements.
+
+
+## Just FNF Elo integration (1.0.4)
+
+Open Settings → System Elo and V-Slice connection. Enable integration, launch V-Slice using the Just FNF launcher, enable the Just FNF Elo mod in the game's Mods menu, then press F6 in the game menu. The launcher shows 'Just и FNF связаны' only after receiving the mod confirmation. Turning integration off stops the launcher from accepting Elo reports.
